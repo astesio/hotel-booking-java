@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: hotel-booking
+  threads:
+    virtual:
+      enabled: true          # Java 21 virtual threads for Tomcat and @Scheduled
+  jpa:
+    open-in-view: false      # no lazy loading in the controller: map to DTOs inside the transaction
+    hibernate:
+      ddl-auto: validate     # Flyway owns the schema; Hibernate only checks the mapping
+  flyway:
+    locations: classpath:db/migration
+
+booking:
+  outbox:
+    relay-delay-ms: 2000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
