@@ -1,6 +1,7 @@
 package dev.astesio.hotelbooking.shared;
 
 import java.util.stream.Stream;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -43,6 +44,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
         "The booking was changed by another request. Reload it and try again.");
     problem.setTitle("ConcurrentModification");
+    return problem;
+  }
+
+  /** Deadlock or lock timeout. Nothing was saved, so the client can send the same request again. */
+  @ExceptionHandler(PessimisticLockingFailureException.class)
+  ProblemDetail handleLockFailure(PessimisticLockingFailureException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+        "The request could not get a database lock. Try again.");
+    problem.setTitle("LockFailure");
     return problem;
   }
 

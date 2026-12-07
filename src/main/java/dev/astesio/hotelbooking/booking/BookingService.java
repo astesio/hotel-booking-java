@@ -8,12 +8,18 @@ import dev.astesio.hotelbooking.outbox.OutboxRepository;
 import dev.astesio.hotelbooking.shared.NotFoundException;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BookingService {
+
+  private static final Logger log = LoggerFactory.getLogger(BookingService.class);
+  private static final int MAX_ATTEMPTS = 3;
 
   private final BookingCreation creation;
   private final BookingRepository bookings;
@@ -30,8 +36,26 @@ public class BookingService {
     this.json = json;
   }
 
-  /** Deliberately not @Transactional: see {@link BookingCreation}. */
+  /**
+   * Deliberately not @Transactional: see {@link BookingCreation}.
+   *
+   * <p>Ordered locks make a deadlock here unlikely, but the database may still abort a transaction.
+   * It was rolled back as a whole, so running it again is safe.
+   */
   public BookingResult create(String idempotencyKey, CreateBookingRequest request) {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return createOrReplay(idempotencyKey, request);
+      } catch (PessimisticLockingFailureException e) {
+        if (attempt == MAX_ATTEMPTS) {
+          throw e; // the exception handler answers 503
+        }
+        log.warn("lock failure creating booking, attempt {} of {}", attempt, MAX_ATTEMPTS);
+      }
+    }
+  }
+
+  private BookingResult createOrReplay(String idempotencyKey, CreateBookingRequest request) {
     try {
       return creation.create(idempotencyKey, request);
     } catch (DataIntegrityViolationException e) {

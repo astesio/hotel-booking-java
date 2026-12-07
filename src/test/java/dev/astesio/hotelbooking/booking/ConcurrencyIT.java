@@ -64,6 +64,28 @@ class ConcurrencyIT extends IntegrationTest {
   }
 
   @Test
+  void overlappingStaysNeverFailWithALockErrorOrOversell() throws Exception {
+    long roomType = newRoomType(3, in, 7);
+
+    // Stays of 1 to 4 nights starting on 4 different days, all fighting for the same week.
+    List<Outcome> outcomes = race(60, i -> () -> {
+      LocalDate checkIn = in.plusDays(i % 4);
+      return service.create(UUID.randomUUID().toString(),
+          new CreateBookingRequest(roomType, "Guest " + i, checkIn, checkIn.plusDays(1 + i / 4 % 4)));
+    });
+
+    assertThat(outcomes).allMatch(o -> o.error() == null || o.error() instanceof NoAvailabilityException);
+    assertThat(outcomes).filteredOn(o -> o.result() instanceof BookingResult.Created).isNotEmpty();
+    for (int day = 0; day < 7; day++) {
+      LocalDate night = in.plusDays(day);
+      int booked = jdbc.queryForObject(
+          "select count(*) from booking where room_type_id = ? and check_in <= ? and check_out > ?",
+          Integer.class, roomType, night, night);
+      assertThat(available(roomType, night)).as("rooms left on %s", night).isEqualTo(3 - booked);
+    }
+  }
+
+  @Test
   void staleCopyCannotOverwriteAConcurrentChange() {
     long roomType = newRoomType(1, in, 1);
     long id = service.create(UUID.randomUUID().toString(),
