@@ -14,41 +14,41 @@ import java.time.LocalDate;
 @Entity
 public class Inventory {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "room_type_id")
-    private RoomType roomType;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "room_type_id")
+  private RoomType roomType;
 
-    private LocalDate stayDate;
+  private LocalDate stayDate;
 
-    private int total;
+  private int total;
 
-    private int available;
+  private int available;
 
-    protected Inventory() {
-        // required by JPA
-    }
+  protected Inventory() {
+    // required by JPA
+  }
 
-    public Long getId() {
-        return id;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public RoomType getRoomType() {
-        return roomType;
-    }
+  public RoomType getRoomType() {
+    return roomType;
+  }
 
-    public LocalDate getStayDate() {
-        return stayDate;
-    }
+  public LocalDate getStayDate() {
+    return stayDate;
+  }
 
-    public int getTotal() {
-        return total;
-    }
+  public int getTotal() {
+    return total;
+  }
 
-    public int getAvailable() {
-        return available;
-    }
+  public int getAvailable() {
+    return available;
+  }
 }

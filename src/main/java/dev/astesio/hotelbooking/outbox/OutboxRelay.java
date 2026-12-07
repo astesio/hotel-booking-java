@@ -15,23 +15,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class OutboxRelay {
 
-    private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
-    private static final int BATCH_SIZE = 50;
+  private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+  private static final int BATCH_SIZE = 50;
 
-    private final OutboxRepository outbox;
+  private final OutboxRepository outbox;
 
-    OutboxRelay(OutboxRepository outbox) {
-        this.outbox = outbox;
+  OutboxRelay(OutboxRepository outbox) {
+    this.outbox = outbox;
+  }
+
+  @Scheduled(fixedDelayString = "${booking.outbox.relay-delay-ms}")
+  @Transactional
+  public void publishPending() {
+    List<OutboxEvent> batch = outbox.lockNextBatch(BATCH_SIZE);
+    for (OutboxEvent event : batch) {
+      log.info("publish event={} type={} aggregate={} payload={}",
+          event.getId(), event.getEventType(), event.getAggregateId(), event.getPayload());
+      event.markPublished(); // dirty checking turns this into an UPDATE at commit
     }
-
-    @Scheduled(fixedDelayString = "${booking.outbox.relay-delay-ms}")
-    @Transactional
-    public void publishPending() {
-        List<OutboxEvent> batch = outbox.lockNextBatch(BATCH_SIZE);
-        for (OutboxEvent event : batch) {
-            log.info("publish event={} type={} aggregate={} payload={}",
-                    event.getId(), event.getEventType(), event.getAggregateId(), event.getPayload());
-            event.markPublished(); // dirty checking turns this into an UPDATE at commit
-        }
-    }
+  }
 }

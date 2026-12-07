@@ -11,36 +11,36 @@ import jakarta.persistence.ManyToOne;
 @Entity
 public class RoomType {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    // LAZY: loading a room type does not pull the hotel unless someone touches it.
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "hotel_id")
-    private Hotel hotel;
+  // LAZY: loading a room type does not pull the hotel unless someone touches it.
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "hotel_id")
+  private Hotel hotel;
 
-    private String name;
+  private String name;
 
-    private int capacity;
+  private int capacity;
 
-    protected RoomType() {
-        // required by JPA
-    }
+  protected RoomType() {
+    // required by JPA
+  }
 
-    public Long getId() {
-        return id;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public Hotel getHotel() {
-        return hotel;
-    }
+  public Hotel getHotel() {
+    return hotel;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public int getCapacity() {
-        return capacity;
-    }
+  public int getCapacity() {
+    return capacity;
+  }
 }

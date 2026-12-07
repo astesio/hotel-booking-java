@@ -17,37 +17,37 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/bookings")
 class BookingController {
 
-    private final BookingService service;
+  private final BookingService service;
 
-    BookingController(BookingService service) {
-        this.service = service;
-    }
+  BookingController(BookingService service) {
+    this.service = service;
+  }
 
-    @PostMapping
-    ResponseEntity<BookingResponse> create(
-            @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
-            @Valid @RequestBody CreateBookingRequest request) {
-        // Record patterns in a switch (Java 21): unpack the result and pick the status code.
-        return switch (service.create(idempotencyKey, request)) {
-            case BookingResult.Created(BookingResponse booking) ->
-                    ResponseEntity.created(URI.create("/bookings/" + booking.id())).body(booking);
-            case BookingResult.Replayed(BookingResponse booking) ->
-                    ResponseEntity.ok().header("Idempotent-Replayed", "true").body(booking);
-        };
-    }
+  @PostMapping
+  ResponseEntity<BookingResponse> create(
+      @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
+      @Valid @RequestBody CreateBookingRequest request) {
+    // Record patterns in a switch (Java 21): unpack the result and pick the status code.
+    return switch (service.create(idempotencyKey, request)) {
+      case BookingResult.Created(BookingResponse booking) ->
+          ResponseEntity.created(URI.create("/bookings/" + booking.id())).body(booking);
+      case BookingResult.Replayed(BookingResponse booking) ->
+          ResponseEntity.ok().header("Idempotent-Replayed", "true").body(booking);
+    };
+  }
 
-    @GetMapping("/{id}")
-    BookingResponse get(@PathVariable Long id) {
-        return service.get(id);
-    }
+  @GetMapping("/{id}")
+  BookingResponse get(@PathVariable Long id) {
+    return service.get(id);
+  }
 
-    @PostMapping("/{id}/confirm")
-    BookingResponse confirm(@PathVariable Long id) {
-        return service.confirm(id);
-    }
+  @PostMapping("/{id}/confirm")
+  BookingResponse confirm(@PathVariable Long id) {
+    return service.confirm(id);
+  }
 
-    @PostMapping("/{id}/cancel")
-    BookingResponse cancel(@PathVariable Long id) {
-        return service.cancel(id);
-    }
+  @PostMapping("/{id}/cancel")
+  BookingResponse cancel(@PathVariable Long id) {
+    return service.cancel(id);
+  }
 }

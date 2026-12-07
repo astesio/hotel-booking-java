@@ -7,9 +7,9 @@ package dev.astesio.hotelbooking.inventory;
  * @param nightsWithInventory how many of the requested nights have an inventory row
  */
 public record RoomAvailability(
-        Long roomTypeId,
-        String name,
-        int capacity,
-        int available,
-        long nightsWithInventory) {
+    Long roomTypeId,
+    String name,
+    int capacity,
+    int available,
+    long nightsWithInventory) {
 }

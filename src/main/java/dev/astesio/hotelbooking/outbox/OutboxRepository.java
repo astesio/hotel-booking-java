@@ -7,18 +7,18 @@ import org.springframework.data.repository.query.Param;
 
 public interface OutboxRepository extends JpaRepository<OutboxEvent, Long> {
 
-    /**
-     * FOR UPDATE SKIP LOCKED: with several app instances running the relay, each one takes a
-     * different batch instead of waiting on (or double-publishing) the same rows.
-     */
-    @Query(value = """
-            select * from outbox_event
-             where published_at is null
-             order by id
-             limit :limit
-               for update skip locked
-            """, nativeQuery = true)
-    List<OutboxEvent> lockNextBatch(@Param("limit") int limit);
+  /**
+   * FOR UPDATE SKIP LOCKED: with several app instances running the relay, each one takes a
+   * different batch instead of waiting on (or double-publishing) the same rows.
+   */
+  @Query(value = """
+      select * from outbox_event
+       where published_at is null
+       order by id
+       limit :limit
+         for update skip locked
+      """, nativeQuery = true)
+  List<OutboxEvent> lockNextBatch(@Param("limit") int limit);
 
-    List<OutboxEvent> findByAggregateIdOrderById(String aggregateId);
+  List<OutboxEvent> findByAggregateIdOrderById(String aggregateId);
 }

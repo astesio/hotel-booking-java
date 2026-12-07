@@ -1,0 +1,9 @@
+root = true
+
+[*.{java,xml,yml,yaml,json,sql,mmd,bru}]
+indent_style = space
+indent_size = 2
+
+# Applied Flyway migrations are checksummed: never reformat them.
+[src/main/resources/db/migration/*.sql]
+indent_size = 4

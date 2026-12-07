@@ -25,122 +25,122 @@ import java.time.LocalDate;
 @Entity
 public class Booking {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    private String idempotencyKey;
+  private String idempotencyKey;
 
-    private String requestHash;
+  private String requestHash;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "room_type_id")
-    private RoomType roomType;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "room_type_id")
+  private RoomType roomType;
 
-    private String guestName;
+  private String guestName;
 
-    private LocalDate checkIn;
+  private LocalDate checkIn;
 
-    private LocalDate checkOut;
+  private LocalDate checkOut;
 
-    @Enumerated(EnumType.STRING)
-    private BookingStatus status;
+  @Enumerated(EnumType.STRING)
+  private BookingStatus status;
 
-    /**
-     * Optimistic lock. Every UPDATE runs "... where id = ? and version = ?". If another transaction
-     * changed the row first, 0 rows match and Hibernate throws OptimisticLockException.
-     */
-    @Version
-    private Long version;
+  /**
+   * Optimistic lock. Every UPDATE runs "... where id = ? and version = ?". If another transaction
+   * changed the row first, 0 rows match and Hibernate throws OptimisticLockException.
+   */
+  @Version
+  private Long version;
 
-    private Instant createdAt;
+  private Instant createdAt;
 
-    private Instant updatedAt;
+  private Instant updatedAt;
 
-    protected Booking() {
-        // required by JPA
+  protected Booking() {
+    // required by JPA
+  }
+
+  static Booking pending(String idempotencyKey, String requestHash, RoomType roomType, String guestName, Stay stay) {
+    Booking booking = new Booking();
+    booking.idempotencyKey = idempotencyKey;
+    booking.requestHash = requestHash;
+    booking.roomType = roomType;
+    booking.guestName = guestName;
+    booking.checkIn = stay.checkIn();
+    booking.checkOut = stay.checkOut();
+    booking.status = BookingStatus.PENDING;
+    return booking;
+  }
+
+  void confirm() {
+    moveTo(BookingStatus.CONFIRMED);
+  }
+
+  void cancel() {
+    moveTo(BookingStatus.CANCELLED);
+  }
+
+  private void moveTo(BookingStatus next) {
+    if (!status.canMoveTo(next)) {
+      throw new InvalidStatusTransitionException(
+          "booking %d is %s and cannot become %s".formatted(id, status, next));
     }
+    status = next;
+  }
 
-    static Booking pending(String idempotencyKey, String requestHash, RoomType roomType, String guestName, Stay stay) {
-        Booking booking = new Booking();
-        booking.idempotencyKey = idempotencyKey;
-        booking.requestHash = requestHash;
-        booking.roomType = roomType;
-        booking.guestName = guestName;
-        booking.checkIn = stay.checkIn();
-        booking.checkOut = stay.checkOut();
-        booking.status = BookingStatus.PENDING;
-        return booking;
-    }
+  boolean matchesRequest(String hash) {
+    return requestHash.equals(hash);
+  }
 
-    void confirm() {
-        moveTo(BookingStatus.CONFIRMED);
-    }
+  @PrePersist
+  void onCreate() {
+    createdAt = Instant.now();
+    updatedAt = createdAt;
+  }
 
-    void cancel() {
-        moveTo(BookingStatus.CANCELLED);
-    }
+  @PreUpdate
+  void onUpdate() {
+    updatedAt = Instant.now();
+  }
 
-    private void moveTo(BookingStatus next) {
-        if (!status.canMoveTo(next)) {
-            throw new InvalidStatusTransitionException(
-                    "booking %d is %s and cannot become %s".formatted(id, status, next));
-        }
-        status = next;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    boolean matchesRequest(String hash) {
-        return requestHash.equals(hash);
-    }
+  public String getIdempotencyKey() {
+    return idempotencyKey;
+  }
 
-    @PrePersist
-    void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = createdAt;
-    }
+  public RoomType getRoomType() {
+    return roomType;
+  }
 
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = Instant.now();
-    }
+  public String getGuestName() {
+    return guestName;
+  }
 
-    public Long getId() {
-        return id;
-    }
+  public LocalDate getCheckIn() {
+    return checkIn;
+  }
 
-    public String getIdempotencyKey() {
-        return idempotencyKey;
-    }
+  public LocalDate getCheckOut() {
+    return checkOut;
+  }
 
-    public RoomType getRoomType() {
-        return roomType;
-    }
+  public Stay getStay() {
+    return new Stay(checkIn, checkOut);
+  }
 
-    public String getGuestName() {
-        return guestName;
-    }
+  public BookingStatus getStatus() {
+    return status;
+  }
 
-    public LocalDate getCheckIn() {
-        return checkIn;
-    }
+  public Long getVersion() {
+    return version;
+  }
 
-    public LocalDate getCheckOut() {
-        return checkOut;
-    }
-
-    public Stay getStay() {
-        return new Stay(checkIn, checkOut);
-    }
-
-    public BookingStatus getStatus() {
-        return status;
-    }
-
-    public Long getVersion() {
-        return version;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }

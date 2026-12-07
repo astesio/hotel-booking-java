@@ -22,57 +22,57 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(DomainException.class)
-    ProblemDetail handleDomain(DomainException ex) {
-        // Pattern matching over a sealed hierarchy: exhaustive, no "default" branch needed.
-        HttpStatus status = switch (ex) {
-            case NotFoundException e -> HttpStatus.NOT_FOUND;
-            case NoAvailabilityException e -> HttpStatus.CONFLICT;
-            case InvalidStatusTransitionException e -> HttpStatus.CONFLICT;
-            case IdempotencyKeyReusedException e -> HttpStatus.UNPROCESSABLE_ENTITY;
-            case InvalidStayException e -> HttpStatus.BAD_REQUEST;
-        };
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
-        problem.setTitle(ex.getClass().getSimpleName().replace("Exception", ""));
-        return problem;
-    }
+  @ExceptionHandler(DomainException.class)
+  ProblemDetail handleDomain(DomainException ex) {
+    // Pattern matching over a sealed hierarchy: exhaustive, no "default" branch needed.
+    HttpStatus status = switch (ex) {
+      case NotFoundException e -> HttpStatus.NOT_FOUND;
+      case NoAvailabilityException e -> HttpStatus.CONFLICT;
+      case InvalidStatusTransitionException e -> HttpStatus.CONFLICT;
+      case IdempotencyKeyReusedException e -> HttpStatus.UNPROCESSABLE_ENTITY;
+      case InvalidStayException e -> HttpStatus.BAD_REQUEST;
+    };
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+    problem.setTitle(ex.getClass().getSimpleName().replace("Exception", ""));
+    return problem;
+  }
 
-    /** Two requests changed the same booking at the same time; @Version let only the first win. */
-    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
-    ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "The booking was changed by another request. Reload it and try again.");
-        problem.setTitle("ConcurrentModification");
-        return problem;
-    }
+  /** Two requests changed the same booking at the same time; @Version let only the first win. */
+  @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+  ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+        "The booking was changed by another request. Reload it and try again.");
+    problem.setTitle("ConcurrentModification");
+    return problem;
+  }
 
-    /** @Valid on a body alone: Spring throws MethodArgumentNotValidException. */
-    @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return validationFailed(ex.getBindingResult().getFieldErrors().stream()
-                .map(field -> field.getField() + ": " + field.getDefaultMessage()));
-    }
+  /** @Valid on a body alone: Spring throws MethodArgumentNotValidException. */
+  @Override
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    return validationFailed(ex.getBindingResult().getFieldErrors().stream()
+        .map(field -> field.getField() + ": " + field.getDefaultMessage()));
+  }
 
-    /**
-     * Spring 6.1+: when a handler also has constraints on simple parameters (here @NotBlank on the
-     * Idempotency-Key header), the whole method is validated at once and this exception is thrown
-     * instead, with the body errors inside it.
-     */
-    @Override
-    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return validationFailed(ex.getParameterValidationResults().stream()
-                .flatMap(result -> result instanceof ParameterErrors body
-                        ? body.getFieldErrors().stream().map(f -> f.getField() + ": " + f.getDefaultMessage())
-                        : result.getResolvableErrors().stream().map(e ->
-                                result.getMethodParameter().getParameterName() + ": " + e.getDefaultMessage())));
-    }
+  /**
+   * Spring 6.1+: when a handler also has constraints on simple parameters (here @NotBlank on the
+   * Idempotency-Key header), the whole method is validated at once and this exception is thrown
+   * instead, with the body errors inside it.
+   */
+  @Override
+  protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    return validationFailed(ex.getParameterValidationResults().stream()
+        .flatMap(result -> result instanceof ParameterErrors body
+            ? body.getFieldErrors().stream().map(f -> f.getField() + ": " + f.getDefaultMessage())
+            : result.getResolvableErrors().stream().map(e ->
+                result.getMethodParameter().getParameterName() + ": " + e.getDefaultMessage())));
+  }
 
-    private static ResponseEntity<Object> validationFailed(Stream<String> errors) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request.");
-        problem.setTitle("ValidationFailed");
-        problem.setProperty("errors", errors.sorted().toList());
-        return ResponseEntity.badRequest().body(problem);
-    }
+  private static ResponseEntity<Object> validationFailed(Stream<String> errors) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request.");
+    problem.setTitle("ValidationFailed");
+    problem.setProperty("errors", errors.sorted().toList());
+    return ResponseEntity.badRequest().body(problem);
+  }
 }

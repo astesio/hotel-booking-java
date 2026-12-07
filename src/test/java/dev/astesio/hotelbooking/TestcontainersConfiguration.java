@@ -14,9 +14,9 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-    @Bean
-    @ServiceConnection
-    PostgreSQLContainer<?> postgres() {
-        return new PostgreSQLContainer<>(DockerImageName.parse("postgres:17-alpine"));
-    }
+  @Bean
+  @ServiceConnection
+  PostgreSQLContainer<?> postgres() {
+    return new PostgreSQLContainer<>(DockerImageName.parse("postgres:17-alpine"));
+  }
 }

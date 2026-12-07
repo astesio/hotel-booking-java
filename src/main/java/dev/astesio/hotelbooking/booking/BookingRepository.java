@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
-    Optional<Booking> findByIdempotencyKey(String idempotencyKey);
+  Optional<Booking> findByIdempotencyKey(String idempotencyKey);
 }
