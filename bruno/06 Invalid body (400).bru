@@ -1,0 +1,30 @@
+meta {
+  name: Invalid body (400)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{bookingKey}}-invalid
+}
+
+body:json {
+  {
+    "roomTypeId": 2,
+    "guestName": "",
+    "checkIn": "{{checkIn}}",
+    "checkOut": "{{checkIn}}"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.title: eq ValidationFailed
+  res.body.errors: length 2
+}

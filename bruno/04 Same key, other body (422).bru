@@ -1,0 +1,29 @@
+meta {
+  name: Same key, other body (422)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{bookingKey}}
+}
+
+body:json {
+  {
+    "roomTypeId": 2,
+    "guestName": "Bruno",
+    "checkIn": "{{checkIn}}",
+    "checkOut": "{{checkOut}}"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.title: eq IdempotencyKeyReused
+}

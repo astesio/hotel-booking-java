@@ -1,0 +1,29 @@
+meta {
+  name: Sold out (409)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{bookingKey}}-other
+}
+
+body:json {
+  {
+    "roomTypeId": 2,
+    "guestName": "Ana",
+    "checkIn": "{{checkIn}}",
+    "checkOut": "{{checkOut}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.title: eq NoAvailability
+}

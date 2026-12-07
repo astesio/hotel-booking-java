@@ -1,0 +1,16 @@
+meta {
+  name: Cancel booking
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/bookings/{{bookingId}}/cancel
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq CANCELLED
+}

@@ -1,0 +1,43 @@
+erDiagram
+  hotel ||--o{ room_type : "tem"
+  room_type ||--o{ inventory : "estoque por noite"
+  room_type ||--o{ booking : "reservas"
+  booking ||..o{ outbox_event : "aggregate_id (sem FK)"
+
+  hotel {
+    bigint id PK
+    text name
+    text city
+  }
+  room_type {
+    bigint id PK
+    bigint hotel_id FK
+    text name
+    int capacity
+  }
+  inventory {
+    bigint id PK
+    bigint room_type_id FK
+    date stay_date
+    int total
+    int available
+  }
+  booking {
+    bigint id PK
+    varchar idempotency_key UK
+    varchar request_hash
+    bigint room_type_id FK
+    text guest_name
+    date check_in
+    date check_out
+    varchar status
+    bigint version
+  }
+  outbox_event {
+    bigint id PK
+    varchar aggregate_type
+    varchar aggregate_id
+    varchar event_type
+    jsonb payload
+    timestamptz published_at
+  }

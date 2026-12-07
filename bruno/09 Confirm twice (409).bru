@@ -1,0 +1,16 @@
+meta {
+  name: Confirm twice (409)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/bookings/{{bookingId}}/confirm
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 409
+  res.body.title: eq InvalidStatusTransition
+}

@@ -3,30 +3,61 @@
 A small booking service focused on the parts that break in production: duplicate requests,
 two guests racing for the last room, and publishing events without losing them.
 
-## Run
+Guia em português: [README.pt-BR.md](README.pt-BR.md)
 
-Requirements: JDK 21 and Docker (tests and local run use a throwaway Postgres via Testcontainers).
+## Start the API
 
-```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21
-./mvnw verify                                   # 19 unit + 16 integration tests
-./mvnw spring-boot:test-run -Dspring-boot.run.arguments=--server.port=8089
-```
+Requirements: JDK 21 and Docker. Maven is not needed (`./mvnw` downloads it).
 
 ```bash
-IN=$(date -v+7d +%F); OUT=$(date -v+9d +%F)
-curl "localhost:8089/hotels/1/availability?checkIn=$IN&checkOut=$OUT"
-curl -i -X POST localhost:8089/bookings -H 'Content-Type: application/json' -H 'Idempotency-Key: abc-1' \
-  -d "{\"roomTypeId\":2,\"guestName\":\"Ana\",\"checkIn\":\"$IN\",\"checkOut\":\"$OUT\"}"
-curl -X POST localhost:8089/bookings/1/confirm
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21   # macOS + Homebrew; adjust to your JDK 21
+docker compose up -d --wait                     # Postgres on localhost:5433
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
+
+| What | Where |
+|---|---|
+| API | http://localhost:8089 |
+| Swagger UI | http://localhost:8089/swagger-ui.html |
+| Health | http://localhost:8089/actuator/health |
+| Database | `localhost:5433`, database, user and password `hotel` |
+
+Stop the API with `Ctrl+C` and the database with `docker compose stop`.
+`docker compose down -v` also **deletes the data**; the next start recreates the tables and the demo hotel.
+
+## Debug
+
+Start the API with the debug port open:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local \
+  -Dspring-boot.run.jvmArguments="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=localhost:5005"
+```
+
+In VS Code, open this folder, install the *Extension Pack for Java* (`vscjava.vscode-java-pack`), set a
+breakpoint and run **Attach to API (port 5005)**. Good first breakpoint: `BookingCreation.create`.
+The `local` profile prints every SQL statement.
+
+## Test
+
+```bash
+./mvnw test                              # unit tests, no Docker
+./mvnw verify                            # everything; starts its own Postgres (Testcontainers)
+./mvnw test -Dtest=BookingCreationTest   # one unit test class
+./mvnw verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=DeadlockIT   # one integration test class
+```
+
+- **By hand, over HTTP:** Swagger UI, or open the `bruno/` folder in [Bruno](https://www.usebruno.com),
+  pick the `local` environment and run the collection in order.
+- **By hand, in the database:** [`manual-tests/`](manual-tests/) has SQL exercises for two terminals that
+  reproduce the locks, the deadlock and the outbox (comments in Portuguese).
 
 ## API
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/hotels/{id}/availability?checkIn&checkOut` | Lowest availability across the nights, per room type |
-| POST | `/bookings` | Requires `Idempotency-Key`. 201 created, 200 replay, 409 sold out, 422 key reused with another body |
+| POST | `/bookings` | Requires `Idempotency-Key`. 201 created, 200 replay, 409 sold out, 422 key reused with another body, 503 lock failure |
 | GET | `/bookings/{id}` | |
 | POST | `/bookings/{id}/confirm` | `PENDING → CONFIRMED`, writes `BookingConfirmed` to the outbox |
 | POST | `/bookings/{id}/cancel` | `PENDING/CONFIRMED → CANCELLED`, gives the nights back |
@@ -39,7 +70,13 @@ Errors are RFC 9457 `application/problem+json`.
 `UPDATE inventory SET available = available - 1 WHERE ... AND available > 0`. Postgres row locks serialize
 concurrent requests; if fewer rows than nights were updated, the service throws and the transaction rolls back
 the nights it took. A `CHECK (available BETWEEN 0 AND total)` is the safety net.
-Test: `ConcurrencyIT` — 20 virtual threads, 1 room, exactly 1 booking.
+Test: `ConcurrencyIT` (20 virtual threads, 1 room, exactly 1 booking).
+
+**Deadlocks.** A stay locks several rows, and a plain `UPDATE` does not guarantee the order. Two overlapping
+stays could each hold a night the other needs. So `hold` and `release` first run
+`SELECT ... ORDER BY stay_date FOR UPDATE`: everyone queues on the earliest night. If the database still aborts
+a booking, it is retried up to 3 times, then answers 503. Test: `DeadlockIT` forces the exact interleaving and
+shows that the plain `UPDATE` deadlocks and `hold` does not.
 
 **Idempotency.** The key is a unique column on `booking`, stored with a SHA-256 of the request body.
 The INSERT happens *before* taking inventory, so a concurrent request with the same key waits on the unique

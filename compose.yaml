@@ -1,0 +1,20 @@
+# Local database with a fixed port and data that survives restarts.
+name: hotel-booking
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hotel
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: hotel
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hotel -d hotel"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  postgres-data:

@@ -1,0 +1,21 @@
+meta {
+  name: Availability
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/hotels/1/availability?checkIn={{checkIn}}&checkOut={{checkOut}}
+  body: none
+  auth: none
+}
+
+params:query {
+  checkIn: {{checkIn}}
+  checkOut: {{checkOut}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.nights: eq 2
+}

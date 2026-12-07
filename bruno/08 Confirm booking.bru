@@ -1,0 +1,16 @@
+meta {
+  name: Confirm booking
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/bookings/{{bookingId}}/confirm
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq CONFIRMED
+}

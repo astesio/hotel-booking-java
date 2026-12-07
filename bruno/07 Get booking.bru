@@ -1,0 +1,16 @@
+meta {
+  name: Get booking
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/bookings/{{bookingId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.guestName: eq Ana
+}

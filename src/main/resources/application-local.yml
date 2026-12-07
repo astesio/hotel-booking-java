@@ -1,0 +1,13 @@
+# Used with -Dspring-boot.run.profiles=local. Points to the database in compose.yaml.
+server:
+  port: 8089
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/hotel
+    username: hotel
+    password: hotel
+
+logging:
+  level:
+    org.hibernate.SQL: debug   # print every SQL statement

@@ -1,0 +1,11 @@
+script:pre-request {
+  // A 2-night stay starting 10 days from now, so the requests never expire.
+  const day = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  bru.setVar("checkIn", day(10));
+  bru.setVar("checkOut", day(12));
+}
+
+docs {
+  Run the whole collection in order (environment: local). It books the only Family Suite
+  (room type 2) and cancels it at the end, so it can run again and again.
+}

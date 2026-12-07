@@ -1,0 +1,30 @@
+meta {
+  name: Replay same key
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{bookingKey}}
+}
+
+body:json {
+  {
+    "roomTypeId": 2,
+    "guestName": "Ana",
+    "checkIn": "{{checkIn}}",
+    "checkOut": "{{checkOut}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.headers["idempotent-replayed"]: eq "true"
+  res.body.id: eq {{bookingId}}
+}
